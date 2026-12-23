@@ -1,0 +1,50 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{A5BD98A7-0E64-42B2-A7F1-4B6FBB46BA39}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VibrationAnomaly", "src\VibrationAnomaly\VibrationAnomaly.csproj", "{DE76D490-0ABC-47ED-B52B-80518D7C9AF3}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VibrationAnomaly.Cli", "src\VibrationAnomaly.Cli\VibrationAnomaly.Cli.csproj", "{57FF99AF-8E4F-484B-A50D-767546E239C6}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VibrationAnomaly.Playground", "src\VibrationAnomaly.Playground\VibrationAnomaly.Playground.csproj", "{69A0B38F-9A7D-47D5-A8BC-2EAF419A64F1}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{524E898E-427E-4C54-B289-17D5D3FE4408}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VibrationAnomaly.Tests", "tests\VibrationAnomaly.Tests\VibrationAnomaly.Tests.csproj", "{2CAEE287-4A59-46E3-8E76-25C2542111F0}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{DE76D490-0ABC-47ED-B52B-80518D7C9AF3}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{DE76D490-0ABC-47ED-B52B-80518D7C9AF3}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{DE76D490-0ABC-47ED-B52B-80518D7C9AF3}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{DE76D490-0ABC-47ED-B52B-80518D7C9AF3}.Release|Any CPU.Build.0 = Release|Any CPU
+		{57FF99AF-8E4F-484B-A50D-767546E239C6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{57FF99AF-8E4F-484B-A50D-767546E239C6}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{57FF99AF-8E4F-484B-A50D-767546E239C6}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{57FF99AF-8E4F-484B-A50D-767546E239C6}.Release|Any CPU.Build.0 = Release|Any CPU
+		{69A0B38F-9A7D-47D5-A8BC-2EAF419A64F1}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{69A0B38F-9A7D-47D5-A8BC-2EAF419A64F1}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{69A0B38F-9A7D-47D5-A8BC-2EAF419A64F1}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{69A0B38F-9A7D-47D5-A8BC-2EAF419A64F1}.Release|Any CPU.Build.0 = Release|Any CPU
+		{2CAEE287-4A59-46E3-8E76-25C2542111F0}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2CAEE287-4A59-46E3-8E76-25C2542111F0}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2CAEE287-4A59-46E3-8E76-25C2542111F0}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2CAEE287-4A59-46E3-8E76-25C2542111F0}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{DE76D490-0ABC-47ED-B52B-80518D7C9AF3} = {A5BD98A7-0E64-42B2-A7F1-4B6FBB46BA39}
+		{57FF99AF-8E4F-484B-A50D-767546E239C6} = {A5BD98A7-0E64-42B2-A7F1-4B6FBB46BA39}
+		{69A0B38F-9A7D-47D5-A8BC-2EAF419A64F1} = {A5BD98A7-0E64-42B2-A7F1-4B6FBB46BA39}
+		{2CAEE287-4A59-46E3-8E76-25C2542111F0} = {524E898E-427E-4C54-B289-17D5D3FE4408}
+	EndGlobalSection
+EndGlobal

@@ -1,0 +1,202 @@
+<a class="skip" href="#results">Skip to results</a>
+<div class="wrap">
+    <header class="top">
+        <h1>Vibration Anomaly Detector</h1>
+        <p>Finds early failure signs in vibration data. Two detectors learn what healthy looks like, then flag windows that do not fit. It runs in your browser on the same C# library as the command-line tool.</p>
+    </header>
+    <p class="notice" role="note"><strong>Educational tool on synthetic data.</strong> The faults are simple simulated signals, so these scores say nothing about performance on a real machine.</p>
+
+    <div class="layout">
+        <aside class="side" aria-label="Inputs">
+            <section class="panel" aria-labelledby="h-data">
+                <h2 id="h-data">1. Data</h2>
+                <label>Fault strength: @Num(severity)
+                    <input type="range" min="0.1" max="1.5" step="0.05" @bind="severity" />
+                </label>
+                <p class="hint">Weaker faults are harder to find. The sample has impacts, imbalance, looseness, a new tone and a sensor dropout.</p>
+                <label>Sample seed<input type="number" step="1" @bind="seed" /></label>
+                <div class="row"><button class="primary" type="button" @onclick="RunSample">Analyze sample</button></div>
+                <label style="margin-top:.8rem">Or paste your own samples (CSV: value, or time_s,value)
+                    <textarea class="mono" style="min-height:8rem" @bind="csv" spellcheck="false"></textarea>
+                </label>
+                <p class="hint">Assumes 1024 samples a second unless a time column says otherwise. Your data stays in this page.</p>
+                <div class="row"><button type="button" @onclick="RunCsv" disabled="@string.IsNullOrWhiteSpace(csv)">Analyze pasted data</button></div>
+                @if (error is not null)
+                {
+                    <div class="error" role="alert"><strong>Could not analyze.</strong> @error</div>
+                }
+            </section>
+
+            <section class="panel" aria-labelledby="h-set">
+                <h2 id="h-set">2. Alarm threshold</h2>
+                <label>Healthy windows below the threshold: @Num(quantile * 100)%
+                    <input type="range" min="0.9" max="1" step="0.002" @bind="quantile" />
+                </label>
+                <p class="hint">Set on separate healthy data. Higher means fewer false alarms and more missed faults. Run again after changing it.</p>
+            </section>
+        </aside>
+
+        <div id="results" tabindex="-1" aria-live="polite">
+            @if (runs.Count > 0 && recording is not null)
+            {
+                <section class="panel" aria-labelledby="h-sig">
+                    <h2 id="h-sig">Signal</h2>
+                    @SignalChart()
+                    <p class="hint">@Num(recording.Seconds) s at @Num(recording.SampleRate) Hz. Shaded areas are the labelled faults.</p>
+                </section>
+
+                @foreach (var run in runs)
+                {
+                    <section class="panel">
+                        <h2>@run.Detector</h2>
+                        <div class="cards">
+                            @if (run.Metrics is { } m)
+                            {
+                                <div class="card"><span>Precision</span><b>@m.Precision.ToString("0.00", CultureInfo.InvariantCulture)</b></div>
+                                <div class="card"><span>Recall</span><b>@m.Recall.ToString("0.00", CultureInfo.InvariantCulture)</b></div>
+                                <div class="card"><span>F1</span><b>@m.F1.ToString("0.00", CultureInfo.InvariantCulture)</b></div>
+                            }
+                            <div class="card"><span>Flagged windows</span><b>@run.Windows.Count(w => w.Flagged) / @run.Windows.Count</b></div>
+                        </div>
+                        @ScoreChart(run)
+                        @if (run.ByFault.Count > 0)
+                        {
+                            <div class="tablewrap">
+                                <table>
+                                    <thead><tr><th scope="col">Fault</th><th scope="col" class="num">Windows caught</th></tr></thead>
+                                    <tbody>
+                                        @foreach (var f in run.ByFault)
+                                        {
+                                            <tr><td>@f.Type</td><td class="num">@f.Caught of @f.Total</td></tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        }
+                        <details>
+                            <summary>Flagged windows and the most unusual feature in each</summary>
+                            <div class="tablewrap">
+                                <table>
+                                    <thead><tr><th scope="col" class="num">Time</th><th scope="col" class="num">Score</th><th scope="col">Labelled</th><th scope="col">Most unusual</th></tr></thead>
+                                    <tbody>
+                                        @foreach (var w in run.Windows.Where(w => w.Flagged).Take(200))
+                                        {
+                                            <tr><td class="num">@Num(w.StartSeconds) s</td><td class="num">@Num(w.Score)</td><td>@w.Truth</td><td>@w.TopFeature</td></tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        </details>
+                    </section>
+                }
+
+                <div class="row"><a class="btn" download="report.html" href="@ReportUri()">Download HTML report</a></div>
+            }
+        </div>
+    </div>
+
+    <footer>Ten features per window: level, peak, crest factor, kurtosis and six frequency bands. Across 20 sample recordings at full strength the simple z-score baseline scores higher than the isolation forest, because the forest struggles when only one or two features move outside the healthy range.</footer>
+</div>
+
+@code {
+    private double severity = 1;
+    private int seed = 11;
+    private double quantile = Analysis.DefaultQuantile;
+    private string csv = "";
+    private string? error;
+    private Recording? recording;
+    private List<Detection> runs = new();
+
+    protected override void OnInitialized() => RunSample();
+
+    private void RunSample() => Run(() => SignalGenerator.Sample(seed, severity));
+
+    private void RunCsv() => Run(() =>
+    {
+        if (csv.Length > 3_000_000) throw new FormatException("Paste at most 3 million characters in the browser.");
+        return SignalCsv.Read(new StringReader(csv));
+    });
+
+    private void Run(Func<Recording> load)
+    {
+        error = null;
+        try
+        {
+            var data = load();
+            runs = Analysis.Detectors().Select(d => Analysis.Detect(data, d, quantile)).ToList();
+            recording = data;
+        }
+        catch (Exception ex) when (ex is FormatException or ArgumentException)
+        {
+            error = ex.Message;
+        }
+    }
+
+    private static string Num(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
+
+    private string ReportUri() => "data:text/html;base64," + Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(Analysis.HtmlReport(runs)));
+
+    private const double W = 860, PadL = 46, PadR = 14, PadT = 14, PadB = 26;
+
+    // The Razor compiler reads a literal text tag in a code block as its own directive, so SVG labels are built as markup.
+    private const string Tag = "text";
+
+    private static MarkupString Label(double x, double y, string content, string anchor = "start")
+        => new("<" + Tag + " x='" + Num(x) + "' y='" + Num(y) + "' text-anchor='" + anchor + "'>" + System.Net.WebUtility.HtmlEncode(content) + "</" + Tag + ">");
+
+    private RenderFragment SignalChart() => __builder =>
+    {
+        const double h = 170;
+        var x = recording!.Samples;
+        var buckets = Math.Min(600, x.Length);
+        var max = Math.Max(x.Max(Math.Abs), 1e-9);
+        double X(double t) => PadL + t / recording.Seconds * (W - PadL - PadR);
+        double Y(double v) => (h - PadB + PadT) / 2 - v / max * (h - PadB - PadT) / 2;
+
+        // One vertical stroke per bucket, from its lowest to its highest sample, so short impacts are not skipped.
+        var path = new System.Text.StringBuilder();
+        for (var b = 0; b < buckets; b++)
+        {
+            int from = (int)((long)b * x.Length / buckets), to = (int)((long)(b + 1) * x.Length / buckets);
+            double lo = x[from], hi = x[from];
+            for (var i = from; i < to; i++) { lo = Math.Min(lo, x[i]); hi = Math.Max(hi, x[i]); }
+            var px = Num(X(from / recording.SampleRate));
+            path.Append($"M{px},{Num(Y(lo))}L{px},{Num(Y(hi))}");
+        }
+
+        <svg class="chart" viewBox="0 0 @Num(W) @Num(h)" role="img" aria-label="Vibration signal over time">
+            @foreach (var f in recording.Faults)
+            {
+                <rect class="band" x="@Num(X(f.Start))" y="@Num(PadT)" width="@Num(X(f.End) - X(f.Start))" height="@Num(h - PadT - PadB)"><title>@f.Type</title></rect>
+                @Label(X((f.Start + f.End) / 2), PadT + 10, f.Type.ToString(), "middle")
+            }
+            <path class="line" d="@path.ToString()"></path>
+            @Label(PadL, h - 8, "0 s")
+            @Label(W - PadR, h - 8, Num(recording.Seconds) + " s", "end")
+        </svg>
+    };
+
+    private RenderFragment ScoreChart(Detection run) => __builder =>
+    {
+        const double h = 170;
+        var max = Math.Max(run.Windows.Max(w => w.Score), run.Threshold);
+        // Z-scores can run into the hundreds, so a log scale keeps the threshold visible.
+        var log = max > 20;
+        double Scale(double v) => log ? Math.Log10(1 + v) : v;
+        var top = Math.Max(Scale(max), 1e-9);
+        var width = (W - PadL - PadR) / run.Windows.Count;
+        double Y(double v) => h - PadB - Scale(v) / top * (h - PadT - PadB);
+
+        <svg class="chart" viewBox="0 0 @Num(W) @Num(h)" role="img" aria-label="@run.Detector score for each window, with the alarm threshold">
+            @for (var i = 0; i < run.Windows.Count; i++)
+            {
+                var w = run.Windows[i];
+                <rect class="@(w.Flagged ? "bar flag" : "bar")" x="@Num(PadL + i * width)" y="@Num(Y(w.Score))" width="@Num(Math.Max(width - 1, 0.5))" height="@Num(h - PadB - Y(w.Score))"></rect>
+            }
+            <line class="marker" x1="@Num(PadL)" y1="@Num(Y(run.Threshold))" x2="@Num(W - PadR)" y2="@Num(Y(run.Threshold))"></line>
+            @Label(W - PadR, Y(run.Threshold) - 4, "threshold " + Num(run.Threshold), "end")
+            @Label(PadL - 6, PadT + 10, Num(max), "end")
+            @Label(PadL, h - 8, log ? "score per window (log scale)" : "score per window")
+        </svg>
+    };
+}
